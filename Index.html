@@ -1,0 +1,1496 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bilan Médecine Fonctionnelle</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&family=Playfair+Display:wght@600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #F5F3EF;
+  --card: #FFFFFF;
+  --dark: #1A1A2E;
+  --muted: #6B7280;
+  --border: #E5E2DD;
+  --accent: #2563EB;
+  
+  --c-thyroid:   #0891B2;
+  --c-cortisol:  #7C3AED;
+  --c-dhea:      #DB2777;
+  --c-oestro:    #E11D48;
+  --c-progest:   #9333EA;
+  --c-testo:     #1D4ED8;
+  --c-serotonin: #059669;
+  --c-dopamine:  #D97706;
+  --c-noradren:  #DC2626;
+  --c-dysbiose:  #65A30D;
+  --c-foie:      #92400E;
+  --c-magnesium: #0369A1;
+  --c-omega:     #0F766E;
+  --c-fer:       #B91C1C;
+  --c-zinc:      #4338CA;
+  --c-glucose:   #B45309;
+  --c-hcroiss:   #6D28D9;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Lato', sans-serif; background: var(--bg); color: var(--dark); }
+
+/* ── HEADER ── */
+.header {
+  background: var(--dark);
+  padding: 1.5rem 2rem;
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;
+}
+.header h1 { font-family: 'Playfair Display', serif; font-size: 1.4rem; color: #fff; }
+.header p  { font-size: 0.75rem; color: #94A3B8; margin-top: 2px; }
+.progress-wrap { display: flex; align-items: center; gap: 0.8rem; }
+.progress-ring-text { font-size: 0.75rem; color: #94A3B8; }
+#progressCount { color: #fff; font-weight: 700; }
+
+/* ── LAYOUT ── */
+.layout {
+  display: grid;
+  grid-template-columns: 1fr 380px;
+  min-height: calc(100vh - 72px);
+}
+
+/* ── LEFT ── */
+.left { padding: 2rem; overflow-y: auto; }
+
+/* ── WIZARD NAV ── */
+.section-nav {
+  display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1.5rem;
+}
+.nav-pill {
+  font-size: 0.7rem; padding: 0.3rem 0.7rem; border-radius: 20px;
+  border: 1.5px solid var(--border); background: var(--card);
+  cursor: pointer; color: var(--muted); transition: all 0.2s; white-space: nowrap;
+}
+.nav-pill:hover { border-color: #94A3B8; color: var(--dark); }
+.nav-pill.active { background: var(--dark); color: #fff; border-color: var(--dark); }
+.nav-pill.done { border-color: #86EFAC; background: #F0FDF4; color: #15803D; }
+
+/* ── SECTION ── */
+.section-block { display: none; }
+.section-block.visible { display: block; animation: fadeIn 0.3s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+.section-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.2rem; margin-bottom: 0.3rem;
+}
+.section-desc { font-size: 0.8rem; color: var(--muted); margin-bottom: 1.2rem; }
+
+/* ── SYMPTOM ROW ── */
+.sym-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0.55rem 0.8rem;
+  border-radius: 8px; margin-bottom: 0.35rem;
+  background: var(--card); border: 1px solid var(--border);
+  transition: border-color 0.15s;
+}
+.sym-row:hover { border-color: #94A3B8; }
+.sym-row.answered { border-left: 3px solid #86EFAC; }
+.sym-row.answered-hi { border-left: 3px solid #FCA5A5; }
+.sym-label { font-size: 0.83rem; flex: 1; padding-right: 1rem; line-height: 1.4; }
+.sym-label small { display: block; font-size: 0.7rem; color: var(--muted); font-style: italic; }
+
+.scale-btns { display: flex; gap: 0.3rem; }
+.sb {
+  width: 34px; height: 34px; border-radius: 7px;
+  border: 1.5px solid var(--border);
+  background: transparent; cursor: pointer;
+  font-size: 0.8rem; font-weight: 700; color: var(--muted);
+  transition: all 0.12s; font-family: 'Lato', sans-serif;
+}
+.sb:hover { transform: translateY(-1px); border-color: #94A3B8; color: var(--dark); }
+.sb.s0.sel { background: #D1FAE5; border-color: #6EE7B7; color: #065F46; }
+.sb.s1.sel { background: #FEF9C3; border-color: #FDE047; color: #713F12; }
+.sb.s2.sel { background: #FED7AA; border-color: #FB923C; color: #7C2D12; }
+.sb.s3.sel { background: #FECACA; border-color: #F87171; color: #7F1D1D; }
+
+.scale-legend { display: flex; justify-content: flex-end; gap: 0.3rem; margin-bottom: 0.5rem; }
+.sl-item { font-size: 0.62rem; color: var(--muted); text-align: center; width: 34px; }
+
+/* ── NAV BUTTONS ── */
+.section-footer {
+  display: flex; justify-content: space-between; align-items: center; margin-top: 1.5rem;
+}
+.btn {
+  padding: 0.6rem 1.4rem; border-radius: 8px; font-family: 'Lato', sans-serif;
+  font-size: 0.85rem; font-weight: 700; cursor: pointer; border: none; transition: all 0.2s;
+}
+.btn-primary { background: var(--dark); color: #fff; }
+.btn-primary:hover { background: #2D3748; }
+.btn-secondary { background: var(--card); color: var(--muted); border: 1px solid var(--border); }
+.btn-secondary:hover { color: var(--dark); }
+.btn-results { background: #2563EB; color: #fff; }
+.btn-results:hover { background: #1D4ED8; }
+
+.sec-counter { font-size: 0.75rem; color: var(--muted); }
+
+/* ── RIGHT PANEL ── */
+.right {
+  background: var(--dark);
+  padding: 1.5rem;
+  position: sticky; top: 0; height: 100vh;
+  overflow-y: auto;
+  display: flex; flex-direction: column; gap: 1rem;
+}
+.panel-title { font-family: 'Playfair Display', serif; font-size: 1rem; color: #fff; }
+.panel-sub { font-size: 0.7rem; color: #64748B; text-transform: uppercase; letter-spacing: 0.06em; }
+
+/* ── SCORE BARS ── */
+.score-list { display: flex; flex-direction: column; gap: 0.5rem; }
+.score-item {}
+.score-header { display: flex; justify-content: space-between; margin-bottom: 0.25rem; }
+.score-name { font-size: 0.75rem; color: #CBD5E1; font-weight: 600; }
+.score-val { font-size: 0.75rem; color: #fff; font-weight: 700; }
+.score-track { height: 6px; background: rgba(255,255,255,0.08); border-radius: 3px; overflow: hidden; }
+.score-fill { height: 100%; border-radius: 3px; transition: width 0.5s cubic-bezier(.4,0,.2,1); min-width: 2px; }
+
+/* ── RADAR ── */
+.radar-wrap { background: rgba(255,255,255,0.03); border-radius: 10px; padding: 0.8rem; }
+
+/* ── ALERTS ── */
+.alerts { display: flex; flex-direction: column; gap: 0.4rem; }
+.alert-item {
+  border-radius: 7px; padding: 0.5rem 0.7rem;
+  font-size: 0.75rem; line-height: 1.4;
+  display: flex; gap: 0.5rem; align-items: flex-start;
+  opacity: 0; transition: opacity 0.4s; pointer-events: none;
+}
+.alert-item.show { opacity: 1; pointer-events: auto; }
+.alert-high { background: rgba(239,68,68,0.12); border: 1px solid rgba(239,68,68,0.25); color: #FCA5A5; }
+.alert-med  { background: rgba(251,191,36,0.1);  border: 1px solid rgba(251,191,36,0.2);  color: #FDE68A; }
+.alert-low  { background: rgba(74,222,128,0.08); border: 1px solid rgba(74,222,128,0.15); color: #86EFAC; }
+.alert-icon { font-size: 0.9rem; flex-shrink: 0; }
+
+/* ── RESULTS VIEW ── */
+#resultsView { display: none; }
+#resultsView.show { display: block; }
+.results-header {
+  background: var(--dark); color: #fff;
+  padding: 2rem; text-align: center;
+}
+.results-header h2 { font-family: 'Playfair Display', serif; font-size: 1.8rem; margin-bottom: 0.5rem; }
+.results-header p { color: #94A3B8; font-size: 0.85rem; }
+
+.results-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1.5rem; padding: 2rem;
+}
+.result-card {
+  background: var(--card); border-radius: 12px; padding: 1.5rem;
+  border: 1px solid var(--border); box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+.result-card h3 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 1rem; }
+
+.big-radar-wrap { background: var(--card); border-radius: 12px; padding: 1.5rem; margin: 0 2rem; border: 1px solid var(--border); }
+.top-symptoms { background: var(--card); border-radius: 12px; padding: 1.5rem; margin: 0 2rem 2rem; border: 1px solid var(--border); }
+.top-sym-list { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 1rem; }
+.top-sym-item {
+  display: flex; align-items: center; gap: 0.8rem;
+  padding: 0.5rem 0.7rem; border-radius: 7px; background: var(--bg);
+}
+.top-sym-score { font-size: 0.7rem; font-weight: 700; color: var(--muted); min-width: 20px; }
+.top-sym-name { font-size: 0.82rem; flex: 1; }
+.top-sym-tags { display: flex; gap: 0.3rem; flex-wrap: wrap; }
+.tag { font-size: 0.62rem; padding: 0.1rem 0.4rem; border-radius: 10px; color: #fff; font-weight: 600; }
+
+.btn-print { background: #fff; color: var(--dark); border: 2px solid var(--dark); }
+.btn-print:hover { background: var(--dark); color: #fff; }
+.btn-download { background: #2563EB; color: #fff; border: none; }
+.btn-download:hover { background: #1D4ED8; }
+.results-actions { display: flex; gap: 1rem; justify-content: center; padding: 1rem 2rem 2rem; flex-wrap: wrap; }
+
+@media print {
+  body * { visibility: hidden; }
+  #printArea, #printArea * { visibility: visible; }
+  #printArea { position: fixed; left: 0; top: 0; width: 100%; background: #fff !important; }
+  .results-actions { display: none !important; }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>Bilan Médecine Fonctionnelle</h1>
+    <p>Questionnaire symptomatique — inspiré du Dr Résimont</p>
+  </div>
+  <div class="progress-wrap">
+    <span class="progress-ring-text"><span id="progressCount">0</span> / <span id="progressTotal">0</span> réponses</span>
+    <button class="btn btn-results" onclick="showResults()" style="font-size:0.8rem;padding:0.5rem 1rem">Voir le bilan →</button>
+  </div>
+</div>
+
+<div class="layout" id="mainLayout">
+
+  <!-- LEFT -->
+  <div class="left">
+    <div class="section-nav" id="sectionNav"></div>
+    <div id="sectionsContainer"></div>
+  </div>
+
+  <!-- RIGHT -->
+  <div class="right">
+    <div>
+      <div class="panel-title">Scores en temps réel</div>
+      <div class="panel-sub" style="margin-bottom:0.8rem">mis à jour à chaque réponse</div>
+      <div class="score-list" id="scoreList"></div>
+    </div>
+    <div class="radar-wrap">
+      <canvas id="radarChart" height="220"></canvas>
+    </div>
+    <div>
+      <div class="panel-sub" style="margin-bottom:0.5rem;color:#64748B">Points d'attention</div>
+      <div class="alerts" id="alertsPanel"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- PATIENT MODAL -->
+<div id="patientModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:1000;align-items:center;justify-content:center">
+  <div style="background:#fff;border-radius:16px;padding:2rem;width:90%;max-width:480px;box-shadow:0 20px 60px rgba(0,0,0,0.3)">
+    <div style="font-family:'Playfair Display',serif;font-size:1.2rem;margin-bottom:0.3rem">Informations patient</div>
+    <div style="font-size:0.78rem;color:#6B7280;margin-bottom:1.2rem">Ces données seront incluses dans le bilan sauvegardé</div>
+    <div style="display:flex;flex-direction:column;gap:0.8rem">
+      <div>
+        <label style="font-size:0.78rem;font-weight:700;color:#374151;display:block;margin-bottom:0.3rem">Nom complet</label>
+        <input id="patientNom" type="text" placeholder="Dupont Marie" style="width:100%;padding:0.6rem 0.8rem;border:1.5px solid #E5E2DD;border-radius:8px;font-family:'Lato',sans-serif;font-size:0.88rem;outline:none">
+      </div>
+      <div>
+        <label style="font-size:0.78rem;font-weight:700;color:#374151;display:block;margin-bottom:0.3rem">Date de naissance</label>
+        <input id="patientDOB" type="text" placeholder="jj/mm/aaaa" style="width:100%;padding:0.6rem 0.8rem;border:1.5px solid #E5E2DD;border-radius:8px;font-family:'Lato',sans-serif;font-size:0.88rem;outline:none">
+      </div>
+      <div>
+        <label style="font-size:0.78rem;font-weight:700;color:#374151;display:block;margin-bottom:0.3rem">Motif de consultation</label>
+        <textarea id="patientMotif" placeholder="Fatigue chronique, troubles du sommeil..." rows="3" style="width:100%;padding:0.6rem 0.8rem;border:1.5px solid #E5E2DD;border-radius:8px;font-family:'Lato',sans-serif;font-size:0.88rem;outline:none;resize:none"></textarea>
+      </div>
+    </div>
+    <div style="display:flex;gap:0.8rem;margin-top:1.2rem">
+      <button onclick="closeModal()" style="flex:1;padding:0.65rem;border:1.5px solid #E5E2DD;border-radius:8px;background:#fff;font-family:'Lato',sans-serif;font-size:0.85rem;cursor:pointer;color:#6B7280">Annuler</button>
+      <button onclick="confirmSave()" style="flex:2;padding:0.65rem;border:none;border-radius:8px;background:#1A1A2E;color:#fff;font-family:'Lato',sans-serif;font-size:0.85rem;font-weight:700;cursor:pointer">Générer le bilan complet</button>
+    </div>
+  </div>
+</div>
+
+<!-- COPY TOAST -->
+<div id="copyToast" style="display:none;position:fixed;bottom:2rem;left:50%;transform:translateX(-50%);background:#1A1A2E;color:#fff;padding:0.7rem 1.4rem;border-radius:20px;font-size:0.82rem;z-index:2000;box-shadow:0 4px 20px rgba(0,0,0,0.3)">Résumé copié !</div>
+
+<!-- RESULTS VIEW -->
+<div id="resultsView">
+  <div id="printArea">
+    <div class="results-header">
+      <h2>Bilan Fonctionnel</h2>
+      <p id="resultsDate"></p>
+    </div>
+    <div class="big-radar-wrap">
+      <canvas id="bigRadar" height="120"></canvas>
+    </div>
+    <div class="results-grid" id="resultsGrid"></div>
+    <div class="top-symptoms">
+      <h3 style="font-size:0.9rem;font-weight:700;font-family:'Playfair Display',serif">Symptômes les plus marqués</h3>
+      <div class="top-sym-list" id="topSymList"></div>
+    </div>
+  </div>
+  <div class="results-actions">
+    <button class="btn btn-download" onclick="openModal()" style="background:#1A1A2E;color:#fff;border:none">Sauvegarder le bilan patient</button>
+    <button class="btn btn-download" onclick="copyResume()" style="background:#059669;border:none">Copier résumé texte</button>
+    <button class="btn btn-secondary" onclick="backToForm()">Modifier les réponses</button>
+    <button class="btn btn-primary" onclick="resetAll()">Nouveau patient</button>
+  </div>
+  <div style="text-align:center;padding:0 2rem 1.5rem;font-size:0.72rem;color:#9CA3AF;line-height:1.8">
+    Sur iPad : le bilan téléchargé s'ouvre dans Safari. Bouton Partager → "Imprimer" → pincer pour zoomer → PDF.<br>
+    Ou : Partager → "Enregistrer dans Fichiers" pour conserver dans iCloud Drive.
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// DATA — AXES
+// ═══════════════════════════════════════════════════════════
+const AXES = {
+  thyroid:   { label: "Thyroïde",        color: "#0891B2", group: "hormones" },
+  cortisol:  { label: "Cortisol / HPA",  color: "#7C3AED", group: "hormones" },
+  dhea:      { label: "DHEA",            color: "#DB2777", group: "hormones" },
+  oestro:    { label: "Œstrogènes",      color: "#E11D48", group: "hormones" },
+  progest:   { label: "Progestérone",    color: "#9333EA", group: "hormones" },
+  testo:     { label: "Testostérone",    color: "#1D4ED8", group: "hormones" },
+  serotonin: { label: "Sérotonine",      color: "#059669", group: "neuro" },
+  dopamine:  { label: "Dopamine",        color: "#D97706", group: "neuro" },
+  noradren:  { label: "Noradrénaline",   color: "#DC2626", group: "neuro" },
+  melatonin: { label: "Mélatonine",      color: "#4F46E5", group: "neuro" },
+  dysbiose:  { label: "Dysbiose",        color: "#65A30D", group: "digestif" },
+  foie:      { label: "Foie / Biliaire", color: "#92400E", group: "digestif" },
+  enzymes:   { label: "Enzymes digest.", color: "#A16207", group: "digestif" },
+  magnesium: { label: "Magnésium",       color: "#0369A1", group: "mineraux" },
+  omega3:    { label: "Oméga-3",         color: "#0F766E", group: "mineraux" },
+  omega6:    { label: "Oméga-6",         color: "#047857", group: "mineraux" },
+  fer:       { label: "Fer",             color: "#B91C1C", group: "mineraux" },
+  zinc:      { label: "Zinc",            color: "#4338CA", group: "mineraux" },
+  selenium:  { label: "Sélénium",        color: "#6D28D9", group: "mineraux" },
+  glucose:   { label: "Glucose / Insuline", color: "#B45309", group: "metabolisme" },
+  hcroiss:   { label: "Hormone croissance", color: "#6D28D9", group: "metabolisme" },
+};
+
+// ═══════════════════════════════════════════════════════════
+// DATA — UNIQUE SYMPTOMS (deduplicated, multi-axis)
+// ═══════════════════════════════════════════════════════════
+// Format: { id, label, hint, axes: {axisKey: weight}, section }
+const SYMPTOMS = [
+
+// ── NEUROTRANSMETTEURS ─────────────────────────────────────
+{ id:"s1",  label:"Besoin de sucre en fin de journée / compulsions glucidiques",
+  hint:"Envie impérieuse de sucré après 16h, alcool, drogues",
+  axes:{serotonin:3, glucose:2, cortisol:1}, section:"neuro" },
+
+{ id:"s2",  label:"Difficulté à supporter les contraintes / intolérance à la frustration",
+  hint:"Réactivité excessive aux obstacles, impatience",
+  axes:{serotonin:2, dopamine:1}, section:"neuro" },
+
+{ id:"s3",  label:"Difficulté d'endormissement",
+  hint:"Latence d'endormissement > 30 min, pensées envahissantes",
+  axes:{serotonin:2, melatonin:3, magnesium:2, cortisol:1}, section:"neuro" },
+
+{ id:"s4",  label:"Douleurs musculaires diffuses",
+  hint:"Myalgies sans cause rhumatismale identifiée",
+  axes:{serotonin:2, magnesium:3, thyroid:2, dhea:1, cortisol:1}, section:"neuro" },
+
+{ id:"s5",  label:"Nervosité intérieure / irritabilité",
+  hint:"Tension intérieure permanente, agitation, hypersensibilité",
+  axes:{serotonin:2, magnesium:3, cortisol:2, progest:1, glucose:1, omega3:1}, section:"neuro" },
+
+{ id:"s6",  label:"Sautes d'humeur",
+  hint:"Humeur instable, variations rapides sans cause évidente",
+  axes:{serotonin:2, dysbiose:2, progest:2, oestro:1, glucose:2, hcroiss:1}, section:"neuro" },
+
+{ id:"s7",  label:"Réveil précoce (avant 5h) sans retour au sommeil",
+  hint:"Insomnie de fin de nuit, surtout entre 2h et 5h",
+  axes:{serotonin:2, melatonin:3, cortisol:3}, section:"neuro" },
+
+{ id:"s8",  label:"Diminution ou absence de rêves",
+  hint:"Sommeil sans rêves, impression de dormir sans récupérer",
+  axes:{melatonin:3}, section:"neuro" },
+
+{ id:"s9",  label:"Rumination / pensées en boucle",
+  hint:"Pensées envahissantes, incapacité à 'éteindre le cerveau'",
+  axes:{melatonin:2, serotonin:2, cortisol:2}, section:"neuro" },
+
+{ id:"s10", label:"Sommeil peu profond / réveils fréquents",
+  hint:"Sommeil fractionné, non réparateur",
+  axes:{melatonin:3, serotonin:2, magnesium:2, testo:1, dysbiose:1}, section:"neuro" },
+
+{ id:"s11", label:"Baisse de concentration / difficulté d'attention",
+  hint:"Incapacité à rester focalisé(e), dispersion mentale",
+  axes:{dopamine:3, thyroid:2, noradren:2, cortisol:1, omega3:1, zinc:1, glucose:1}, section:"neuro" },
+
+{ id:"s12", label:"Perte de mémoire à court terme",
+  hint:"Oublis récents, cherche ses mots, perd ses affaires",
+  axes:{dopamine:3, noradren:2, thyroid:2, omega3:2, testo:1}, section:"neuro" },
+
+{ id:"s13", label:"Baisse de joie de vivre / anhédonie",
+  hint:"Plus rien ne fait plaisir, perte d'enthousiasme",
+  axes:{dopamine:3, noradren:2, dhea:2, testo:1}, section:"neuro" },
+
+{ id:"s14", label:"Manque de motivation / procrastination",
+  hint:"Difficulté à initier les tâches, apathie",
+  axes:{dopamine:3, dhea:2, thyroid:2, noradren:1, cortisol:1}, section:"neuro" },
+
+{ id:"s15", label:"Difficulté à prendre du plaisir",
+  hint:"Plaisirs habituels moins intenses, émoussement",
+  axes:{dopamine:3, noradren:2}, section:"neuro" },
+
+{ id:"s16", label:"Dépression / tristesse persistante",
+  hint:"Fond dépressif, larmes faciles, vision sombre",
+  axes:{noradren:3, serotonin:2, dhea:2, cortisol:2, thyroid:2, omega3:2, oestro:2, testo:1}, section:"neuro" },
+
+{ id:"s17", label:"Difficulté d'apprentissage",
+  hint:"Apprendre de nouvelles choses semble plus difficile",
+  axes:{noradren:2, dopamine:2, omega3:2}, section:"neuro" },
+
+{ id:"s18", label:"Fonctionnement au ralenti (physique et mental)",
+  hint:"Lenteur de pensée et de mouvement, impression de patauger",
+  axes:{noradren:2, thyroid:3, glucose:1}, section:"neuro" },
+
+// ── DYSBIOSE INTESTINALE ──────────────────────────────────
+{ id:"d1",  label:"Ballonnements / gaz intestinaux",
+  hint:"Ventre gonflé après les repas, flatulences",
+  axes:{dysbiose:3, enzymes:2, foie:1, omega3:1}, section:"dysbiose" },
+
+{ id:"d2",  label:"Côlon irritable / crampes abdominales",
+  hint:"Spasmes intestinaux, inconfort abdominal chronique",
+  axes:{dysbiose:3, enzymes:2, magnesium:2}, section:"dysbiose" },
+
+{ id:"d3",  label:"Diarrhée chronique OU alternance diarrhée/constipation",
+  hint:"Transit instable, selles molles récurrentes",
+  axes:{dysbiose:3, enzymes:2, foie:1, fer:1, allergie_alim:1}, section:"dysbiose" },
+
+{ id:"d4",  label:"Constipation chronique",
+  hint:"Moins d'une selle/jour, selles dures, efforts",
+  axes:{dysbiose:2, thyroid:3, magnesium:2, enzymes:1, foie:1}, section:"dysbiose" },
+
+{ id:"d5",  label:"Mauvaise haleine / langue chargée",
+  hint:"Halitose matinale ou persistante, dépôt sur la langue",
+  axes:{dysbiose:2, foie:2, enzymes:1}, section:"dysbiose" },
+
+{ id:"d6",  label:"Mycoses récidivantes (cutanées, intestinales, vaginales)",
+  hint:"Candida, onychomycoses, muguet, vaginite à levures",
+  axes:{dysbiose:3, zinc:2, selenium:1}, section:"dysbiose" },
+
+{ id:"d7",  label:"Ongles jaunis / épaissis / peau qui pèle entre les orteils",
+  hint:"Signes de mycose cutanée chronique",
+  axes:{dysbiose:2, zinc:2}, section:"dysbiose" },
+
+{ id:"d8",  label:"Prise ou perte de poids inexpliquée",
+  hint:"Variations pondérales sans changement alimentaire évident",
+  axes:{dysbiose:2, thyroid:3, cortisol:2, glucose:2}, section:"dysbiose" },
+
+{ id:"d9",  label:"Antibiotiques pris au moins 1x/an",
+  hint:"Fréquence des traitements antibiotiques",
+  axes:{dysbiose:3}, section:"dysbiose" },
+
+{ id:"d10", label:"Cernes bleuâtres sous les yeux",
+  hint:"Cernes persistantes, non liées au sommeil seul",
+  axes:{dysbiose:2, fer:2}, section:"dysbiose" },
+
+{ id:"d11", label:"Prurit / urticaire / eczéma / psoriasis",
+  hint:"Démangeaisons cutanées, plaques, éruptions récurrentes",
+  axes:{dysbiose:2, omega6:2, zinc:2, omega3:1, allergie_alim:2}, section:"dysbiose" },
+
+{ id:"d12", label:"Rhumatisme articulaire / tendinites",
+  hint:"Douleurs articulaires diffuses, tendons sensibles",
+  axes:{dysbiose:2, omega3:2, omega6:1}, section:"dysbiose" },
+
+{ id:"d13", label:"Transpiration nocturne",
+  hint:"Sueurs nocturnes sans fièvre identifiée",
+  axes:{dysbiose:2, thyroid:1, oestro:2}, section:"dysbiose" },
+
+{ id:"d14", label:"Maux de tête / migraine chronique",
+  hint:"Céphalées fréquentes, migraines récurrentes",
+  axes:{dysbiose:2, magnesium:3, serotonin:1, foie:1, thyroid:1}, section:"dysbiose" },
+
+{ id:"d15", label:"Sinusite chronique / laryngite / rhinite",
+  hint:"Inflammations ORL récurrentes, mucus en excès",
+  axes:{dysbiose:2, cortisol:2, thyroid:2, omega3:1}, section:"dysbiose" },
+
+// ── FOIE & ENZYMES ────────────────────────────────────────
+{ id:"f1",  label:"Difficulté à digérer les graisses cuites / le chocolat",
+  hint:"Lourdeur, nausée après repas gras ou chocolat",
+  axes:{foie:3, enzymes:2}, section:"foie" },
+
+{ id:"f2",  label:"Brûlures digestives / acidité gastrique",
+  hint:"Pyrosis, reflux, brûlures post-prandiales",
+  axes:{foie:2, enzymes:3, dysbiose:1}, section:"foie" },
+
+{ id:"f3",  label:"Éructations / rots excessifs",
+  hint:"Renvois fréquents, air dans l'estomac",
+  axes:{foie:2, enzymes:3, dysbiose:1}, section:"foie" },
+
+{ id:"f4",  label:"Plénitude gastrique après les repas",
+  hint:"Sensation de trop plein même après repas modéré",
+  axes:{enzymes:3, foie:1}, section:"foie" },
+
+{ id:"f5",  label:"Nausées / vomissements sans cause infectieuse",
+  hint:"Nausées chroniques ou fréquentes",
+  axes:{foie:2, enzymes:2}, section:"foie" },
+
+// ── ALLERGIES ALIMENTAIRES ────────────────────────────────
+{ id:"al1", label:"Allergies alimentaires connues ou suspectées",
+  hint:"Réactions à certains aliments, intolérances",
+  axes:{dysbiose:2, omega3:2, omega6:1, zinc:1}, section:"foie" },
+
+{ id:"al2", label:"Aphtes / bouche sensible",
+  hint:"Ulcérations buccales récurrentes",
+  axes:{dysbiose:2, fer:2, zinc:2}, section:"foie" },
+
+{ id:"al3", label:"Asthme / allergie respiratoire / rhume des foins",
+  hint:"Bronchospasme, rhinite allergique, pollinose",
+  axes:{cortisol:2, omega3:2, dysbiose:1}, section:"foie" },
+
+// ── THYROÏDE ──────────────────────────────────────────────
+{ id:"t1",  label:"Fatigue matinale au lever / ne récupère pas la nuit",
+  hint:"Se lève aussi fatigué(e) que la veille, épuisement dès le matin",
+  axes:{thyroid:3, cortisol:3, dhea:2, fer:2, magnesium:1}, section:"thyroid" },
+
+{ id:"t2",  label:"Dépression le matin / moral bas au réveil",
+  hint:"Anxiété ou tristesse dès le lever, s'améliore dans la journée",
+  axes:{thyroid:3, cortisol:2}, section:"thyroid" },
+
+{ id:"t3",  label:"Yeux / mains / pieds gonflés le matin",
+  hint:"Œdème matinal qui se résorbe dans la journée",
+  axes:{thyroid:3}, section:"thyroid" },
+
+{ id:"t4",  label:"Raideur articulaire le matin",
+  hint:"Articulations raides au réveil, besoin de temps pour se dérouiller",
+  axes:{thyroid:3, magnesium:2}, section:"thyroid" },
+
+{ id:"t5",  label:"Température corporelle trop basse le matin",
+  hint:"Température axillaire < 36,5°C au réveil",
+  axes:{thyroid:3}, section:"thyroid" },
+
+{ id:"t6",  label:"Besoin de café / thé pour démarrer",
+  hint:"Incapacité à fonctionner sans stimulant le matin",
+  axes:{thyroid:2, cortisol:2, glucose:2}, section:"thyroid" },
+
+{ id:"t7",  label:"Cheveux abîmés / perte de cheveux diffuse",
+  hint:"Cheveux ternes, cassants, chute diffuse",
+  axes:{thyroid:3, dhea:1, fer:2, zinc:2, selenium:1, oestro:1}, section:"thyroid" },
+
+{ id:"t8",  label:"Perte du tiers externe du sourcil (signe Hertoghe)",
+  hint:"Clairsemé ou absent sur la partie externe des sourcils",
+  axes:{thyroid:3}, section:"thyroid" },
+
+{ id:"t9",  label:"Frilosité / intolérance au froid",
+  hint:"Froid aux extrémités, doigts blancs/bleus, Raynaud",
+  axes:{thyroid:3, cortisol:2, fer:2}, section:"thyroid" },
+
+{ id:"t10", label:"Peau sèche / craquelée (coudes, talons, doigts)",
+  hint:"Xérose cutanée, hyperkératose localisée",
+  axes:{thyroid:3, omega3:2, omega6:2, dhea:1}, section:"thyroid" },
+
+{ id:"t11", label:"Bradycardie / pouls lent",
+  hint:"Fréquence cardiaque basse au repos",
+  axes:{thyroid:3, magnesium:1}, section:"thyroid" },
+
+{ id:"t12", label:"Règles abondantes (femmes)",
+  hint:"Ménorragies, serviettes/tampons très souillés",
+  axes:{thyroid:2, progest:2, fer:3}, section:"thyroid" },
+
+{ id:"t13", label:"Voix rauque / enrouée sans cause infectieuse",
+  hint:"Voix qui a changé, enrouement chronique",
+  axes:{thyroid:3}, section:"thyroid" },
+
+{ id:"t14", label:"Ralentissement du cerveau / somnolence diurne",
+  hint:"Impression d'avoir un cerveau dans le coton, endormissements",
+  axes:{thyroid:3, cortisol:2, glucose:2}, section:"thyroid" },
+
+{ id:"t15", label:"Résistance à l'insuline / diabète type II",
+  hint:"Glycémie à jeun élevée, hyperinsulinisme",
+  axes:{thyroid:2, glucose:3, cortisol:2}, section:"thyroid" },
+
+{ id:"t16", label:"Goitre / volume thyroïdien augmenté",
+  hint:"Gonflement visible ou palpable à la gorge",
+  axes:{thyroid:3, selenium:2}, section:"thyroid" },
+
+// ── CORTISOL / DHEA ───────────────────────────────────────
+{ id:"c1",  label:"Mauvaise résistance au stress / hyperémotivité au stress",
+  hint:"Réactions disproportionnées, se sent submergé(e)",
+  axes:{cortisol:3, magnesium:2, dhea:2}, section:"cortisol" },
+
+{ id:"c2",  label:"Coups de pompe entre 11h et 16h / hypoglycémie en journée",
+  hint:"Effondrement d'énergie, besoin de sucré ou de sieste",
+  axes:{cortisol:3, glucose:3, serotonin:1}, section:"cortisol" },
+
+{ id:"c3",  label:"Envie de sel / besoin de saler la nourriture",
+  hint:"Appétence pour le sel, aliments salés",
+  axes:{cortisol:3}, section:"cortisol" },
+
+{ id:"c4",  label:"Hypotension / vertiges en se levant (orthostatisme)",
+  hint:"Sensation de tête vide en se levant brusquement",
+  axes:{cortisol:3, dhea:1}, section:"cortisol" },
+
+{ id:"c5",  label:"Intolérance médicamenteuse / sensibilité chimique",
+  hint:"Réactions aux médicaments à doses normales, hypersensibilité",
+  axes:{cortisol:2, foie:2}, section:"cortisol" },
+
+{ id:"c6",  label:"Bronzage facile / taches brunes de pigmentation",
+  hint:"Mélanodermie, taches hyperpigmentées",
+  axes:{cortisol:3}, section:"cortisol" },
+
+{ id:"c7",  label:"Cheveux gris prématurément",
+  hint:"Grisonnement avant 40 ans",
+  axes:{cortisol:2, dhea:2}, section:"cortisol" },
+
+{ id:"c8",  label:"Palpitations / pouls rapide",
+  hint:"Tachycardie, sensation de cœur qui s'emballe",
+  axes:{cortisol:2, magnesium:3, thyroid:1}, section:"cortisol" },
+
+{ id:"c9",  label:"État vaseux / confusion lors d'un stress",
+  hint:"Brouillard après un choc émotionnel, difficultés à réfléchir",
+  axes:{cortisol:3, glucose:2}, section:"cortisol" },
+
+{ id:"c10", label:"Silhouette mince avec peu de masse musculaire",
+  hint:"Muscles peu développés, manque de tonicité",
+  axes:{cortisol:2, dhea:2, testo:2, hcroiss:2}, section:"cortisol" },
+
+{ id:"c11", label:"Anxiété généralisée / regard terne / apathie",
+  hint:"Anxiété de fond, yeux sans éclat, sentiment de vide",
+  axes:{cortisol:2, dhea:3, serotonin:1}, section:"cortisol" },
+
+{ id:"c12", label:"Peau grasse / acné",
+  hint:"Séborrhée excessive, boutons récurrents",
+  axes:{dhea:2, dysbiose:2, zinc:2}, section:"cortisol" },
+
+{ id:"c13", label:"Peu de pilosité (aisselles, pubis)",
+  hint:"Pilosité très réduite dans les zones androgènes",
+  axes:{dhea:3, testo:2}, section:"cortisol" },
+
+{ id:"c14", label:"Sécheresse oculaire",
+  hint:"Yeux secs, irrités, nécessité de collyre",
+  axes:{dhea:2, omega3:2, omega6:1}, section:"cortisol" },
+
+{ id:"c15", label:"Vite essoufflé(e) à l'effort physique",
+  hint:"Dyspnée d'effort, capacité aérobie réduite",
+  axes:{dhea:2, testo:2, fer:2, cortisol:1}, section:"cortisol" },
+
+// ── HORMONES SEXUELLES ────────────────────────────────────
+{ id:"h1",  label:"Diminution du désir sexuel (libido)",
+  hint:"Baisse ou absence d'envie sexuelle",
+  axes:{oestro:2, testo:3, dhea:2, progest:1, melatonin:1, noradren:1, zinc:1}, section:"hormones" },
+
+{ id:"h2",  label:"Bouffées de chaleur / sueurs abondantes",
+  hint:"Flush, sensation de chaleur intense, sueurs soudaines",
+  axes:{oestro:3, testo:1}, section:"hormones" },
+
+{ id:"h3",  label:"Accumulation de graisse au ventre / hanches",
+  hint:"Adiposité centrale ou gynoïde",
+  axes:{oestro:2, testo:2, cortisol:2, glucose:2, hcroiss:1}, section:"hormones" },
+
+{ id:"h4",  label:"Force musculaire en diminution / muscles relâchés",
+  hint:"Fonte musculaire, moins de force physique",
+  axes:{oestro:2, testo:3, hcroiss:2, cortisol:1}, section:"hormones" },
+
+{ id:"h5",  label:"Cellulite / cuisses qui s'affaissent",
+  hint:"Cellulite localisée, peau d'orange",
+  axes:{oestro:1, testo:2, hcroiss:2}, section:"hormones" },
+
+{ id:"h6",  label:"Douleurs pendant les rapports sexuels",
+  hint:"Dyspareunie, sécheresse, vaginisme",
+  axes:{oestro:3, progest:1}, section:"hormones" },
+
+{ id:"h7",  label:"Cystites récidivantes",
+  hint:"Infections urinaires fréquentes, brûlures mictionnelles",
+  axes:{oestro:2, dysbiose:2, zinc:1, fer:1}, section:"hormones" },
+
+{ id:"h8",  label:"Muqueuse vaginale sèche / sécheresse buccale",
+  hint:"Atrophie muqueuse, sécheresse génitale ou buccale",
+  axes:{oestro:3, dhea:1}, section:"hormones" },
+
+{ id:"h9",  label:"Seins douloureux / gonflés (surtout avant les règles)",
+  hint:"Mastodynie cyclique, tension mammaire, fibrokystes",
+  axes:{progest:3, oestro:1, omega6:2}, section:"hormones" },
+
+{ id:"h10", label:"Syndrome prémenstruel / irritabilité avant les règles",
+  hint:"SPM, tensions, irritabilité, bas-ventre gonflé avant les règles",
+  axes:{progest:3, serotonin:2, magnesium:2}, section:"hormones" },
+
+{ id:"h11", label:"Cycles menstruels courts / règles douloureuses",
+  hint:"Cycles < 24 jours, dysménorrhée",
+  axes:{progest:3, oestro:1, omega6:2, zinc:1}, section:"hormones" },
+
+{ id:"h12", label:"Kystes ovariens / fibromes utérins (antécédents)",
+  hint:"Pathologie fibrokystique gynécologique",
+  axes:{progest:3, oestro:2}, section:"hormones" },
+
+{ id:"h13", label:"Vieillissement prématuré / silhouette âgée",
+  hint:"Peau ridée, visage vieilli au-delà de l'âge réel",
+  axes:{oestro:2, hcroiss:3, testo:1, selenium:2}, section:"hormones" },
+
+{ id:"h14", label:"Baisse de mémoire des noms / mémoire immédiate",
+  hint:"Trous de mémoire, oubli des noms propres",
+  axes:{oestro:2, noradren:2, thyroid:1, omega3:2}, section:"hormones" },
+
+{ id:"h15", label:"Impatience / anxiété / nervosité (progestérone)",
+  hint:"Anxiété en lien avec cycle ou THS",
+  axes:{progest:3, magnesium:2}, section:"hormones" },
+
+{ id:"h16", label:"Érection affaiblie / andropause (hommes)",
+  hint:"Dysfonction érectile, perte de vigueur sexuelle",
+  axes:{testo:3, dhea:2, zinc:2}, section:"hormones" },
+
+{ id:"h17", label:"Gynecomastie / graisse pectorale (hommes)",
+  hint:"Dépôt graisseux mammaire chez l'homme",
+  axes:{testo:2, oestro:2}, section:"hormones" },
+
+// ── HORMONE DE CROISSANCE ─────────────────────────────────
+{ id:"hg1", label:"Bassin peu musclé / silhouette affaissée",
+  hint:"Manque de tonicité globale, posture voûtée",
+  axes:{hcroiss:3, testo:1}, section:"hcroiss" },
+
+{ id:"hg2", label:"Cou de poulet / peau relâchée du cou / mâchoires amincies",
+  hint:"Relâchement cutané du visage et du cou",
+  axes:{hcroiss:3}, section:"hcroiss" },
+
+{ id:"hg3", label:"Poches sous les yeux / joues qui se relâchent",
+  hint:"Ptose des tissus du visage",
+  axes:{hcroiss:3}, section:"hcroiss" },
+
+{ id:"hg4", label:"Difficulté à rester éveillé(e) après minuit",
+  hint:"Somnolence précoce en soirée, récupération lente après coucher tardif",
+  axes:{hcroiss:2, melatonin:2}, section:"hcroiss" },
+
+{ id:"hg5", label:"Dos plus courbé / intérieur des cuisses qui s'affaisse",
+  hint:"Perte de tonicité posturale",
+  axes:{hcroiss:3, testo:1}, section:"hcroiss" },
+
+{ id:"hg6", label:"Parodontose / gencives qui se rétractent",
+  hint:"Récession gingivale, sensibilité dentaire",
+  axes:{hcroiss:2, zinc:2}, section:"hcroiss" },
+
+{ id:"hg7", label:"Sentiment d'incompétence / passivité / impuissance",
+  hint:"Manque de confiance, se laisse faire, sentiment de subir",
+  axes:{hcroiss:2, cortisol:1, noradren:2}, section:"hcroiss" },
+
+// ── GLUCOSE & MINÉRAUX ────────────────────────────────────
+{ id:"g1",  label:"Fatigue ou somnolence après les repas",
+  hint:"Coup de fatigue post-prandial, envie de dormir après manger",
+  axes:{glucose:3, thyroid:1, enzymes:1}, section:"mineraux" },
+
+{ id:"g2",  label:"Tremblements / vertiges si repas sauté > 6h",
+  hint:"Hypoglycémie fonctionnelle, malaise à jeun",
+  axes:{glucose:3, cortisol:2}, section:"mineraux" },
+
+{ id:"g3",  label:"Crampes musculaires (mollets, mains, pieds — nocturnes)",
+  hint:"Crampes musculaires, surtout nocturnes",
+  axes:{magnesium:3, fer:1}, section:"mineraux" },
+
+{ id:"g4",  label:"Spasmes musculaires / muscles tendus",
+  hint:"Contractures, hypertonie musculaire, boule dans la gorge",
+  axes:{magnesium:3}, section:"mineraux" },
+
+{ id:"g5",  label:"Hypertension artérielle",
+  hint:"TA systolique > 140 ou TA diastolique > 90 mmHg",
+  axes:{magnesium:3, cortisol:1}, section:"mineraux" },
+
+{ id:"g6",  label:"Caractère explosif / agressivité",
+  hint:"Colères soudaines, réactions violentes disproportionnées",
+  axes:{magnesium:3, glucose:2}, section:"mineraux" },
+
+{ id:"g7",  label:"Peau sèche / cheveux secs / pellicules",
+  hint:"Xérose, squames capillaires, cheveux cassants",
+  axes:{omega3:3, omega6:2, thyroid:2, zinc:1}, section:"mineraux" },
+
+{ id:"g8",  label:"Difficulté à cicatriser / cicatrisation lente",
+  hint:"Plaies qui mettent du temps à guérir",
+  axes:{zinc:3, omega3:2, omega6:1, glucose:1}, section:"mineraux" },
+
+{ id:"g9",  label:"Taux de triglycérides élevés",
+  hint:"Hypertriglycéridémie connue au bilan sanguin",
+  axes:{omega3:3, glucose:2}, section:"mineraux" },
+
+{ id:"g10", label:"Ongles fins / fragiles / taches blanches sur les ongles",
+  hint:"Fragilité unguéale, leuconychie",
+  axes:{zinc:3, fer:2}, section:"mineraux" },
+
+{ id:"g11", label:"Mauvaise vision nocturne",
+  hint:"Adaptation à l'obscurité difficile, conduite de nuit problématique",
+  axes:{zinc:3}, section:"mineraux" },
+
+{ id:"g12", label:"Perte du goût et/ou de l'odorat",
+  hint:"Hyposmie ou anosmie, dysgueusie",
+  axes:{zinc:3}, section:"mineraux" },
+
+{ id:"g13", label:"Infections récurrentes (cystites, mycoses, ORL)",
+  hint:"Infections qui reviennent fréquemment, immunité basse",
+  axes:{zinc:3, selenium:2, omega3:2, cortisol:2, fer:2, thyroid:2}, section:"mineraux" },
+
+{ id:"g14", label:"Anémie / peau pâle / fatigue à l'effort",
+  hint:"Hémoglobine basse, visage pâle, essoufflement à l'effort",
+  axes:{fer:3, selenium:1}, section:"mineraux" },
+
+{ id:"g15", label:"Côlon irritable / sang dans les selles (antécédents)",
+  hint:"TFI, rectorragie, selles noires",
+  axes:{fer:3, dysbiose:2}, section:"mineraux" },
+
+{ id:"g16", label:"Hypercholestérolémie",
+  hint:"LDL élevé au bilan sanguin",
+  axes:{selenium:2, zinc:2, thyroid:2, omega3:2}, section:"mineraux" },
+
+{ id:"g17", label:"Diabète latent / résistance à l'insuline (Chrome)",
+  hint:"Glycémie à jeun limite, courbe glycémique anormale",
+  axes:{glucose:3, thyroid:1, selenium:1}, section:"mineraux" },
+
+{ id:"g18", label:"Sueurs froides ou transpiration excessive",
+  hint:"Hyperhidrose, sueurs froides surtout en journée",
+  axes:{glucose:3, cortisol:2}, section:"mineraux" },
+
+{ id:"g19", label:"Vergetures",
+  hint:"Vergetures récentes ou nombreuses",
+  axes:{zinc:2, cortisol:2, hcroiss:1}, section:"mineraux" },
+
+{ id:"g20", label:"Vieillissement prématuré / stérilité (Sélénium)",
+  hint:"Antioxydant clé, fertilité réduite",
+  axes:{selenium:3, zinc:2}, section:"mineraux" },
+];
+
+// Fix: remove allergie_alim axis references (not in AXES)
+SYMPTOMS.forEach(s => { delete s.axes.allergie_alim; });
+
+// ═══════════════════════════════════════════════════════════
+// SECTIONS CONFIG
+// ═══════════════════════════════════════════════════════════
+const SECTIONS = [
+  { id:"neuro",    label:"Neurotransmetteurs", icon:"🧠", desc:"Sérotonine, Dopamine, Noradrénaline, Mélatonine" },
+  { id:"dysbiose", label:"Intestin & Foie",    icon:"🦠", desc:"Dysbiose, Enzymes digestives, Foie" },
+  { id:"foie",     label:"Digestion",          icon:"🫀", desc:"Foie, Allergie alimentaire, Enzymes" },
+  { id:"thyroid",  label:"Thyroïde",           icon:"🦋", desc:"Hypothyroïdie fonctionnelle" },
+  { id:"cortisol", label:"Cortisol & DHEA",    icon:"⚡", desc:"Axe HPA, Surrénales, DHEA" },
+  { id:"hormones", label:"Hormones sexuelles", icon:"⚖️", desc:"Œstrogènes, Progestérone, Testostérone" },
+  { id:"hcroiss",  label:"Hormone de croissance", icon:"🔬", desc:"Vieillissement, Tonicité" },
+  { id:"mineraux", label:"Micronutriments",    icon:"💊", desc:"Mg, Oméga, Fer, Zinc, Sélénium, Glucose" },
+];
+
+// ═══════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════
+const answers = {};
+let currentSection = 0;
+let radarChart = null;
+let bigRadarChart = null;
+
+// ═══════════════════════════════════════════════════════════
+// BUILD UI
+// ═══════════════════════════════════════════════════════════
+function buildUI() {
+  const nav = document.getElementById('sectionNav');
+  const container = document.getElementById('sectionsContainer');
+  const scoreList = document.getElementById('scoreList');
+  const alertsPanel = document.getElementById('alertsPanel');
+
+  // NAV
+  SECTIONS.forEach((sec, i) => {
+    const pill = document.createElement('button');
+    pill.className = 'nav-pill' + (i === 0 ? ' active' : '');
+    pill.id = 'nav-' + sec.id;
+    pill.innerHTML = sec.icon + ' ' + sec.label;
+    pill.onclick = () => goToSection(i);
+    nav.appendChild(pill);
+  });
+
+  // SECTIONS
+  SECTIONS.forEach((sec, si) => {
+    const syms = SYMPTOMS.filter(s => s.section === sec.id);
+    const block = document.createElement('div');
+    block.className = 'section-block' + (si === 0 ? ' visible' : '');
+    block.id = 'sec-' + sec.id;
+
+    block.innerHTML = `
+      <div class="section-title">${sec.icon} ${sec.label}</div>
+      <div class="section-desc">${sec.desc}</div>
+      <div class="scale-legend">
+        <div class="sl-item">Jamais</div>
+        <div class="sl-item">Peu</div>
+        <div class="sl-item">Souvent</div>
+        <div class="sl-item">Toujours</div>
+      </div>
+    `;
+
+    syms.forEach(sym => {
+      const row = document.createElement('div');
+      row.className = 'sym-row';
+      row.id = 'row-' + sym.id;
+      row.innerHTML = `
+        <div class="sym-label">${sym.label}<small>${sym.hint}</small></div>
+        <div class="scale-btns" id="btns-${sym.id}">
+          <button class="sb s0" onclick="answer('${sym.id}',0)">0</button>
+          <button class="sb s1" onclick="answer('${sym.id}',1)">1</button>
+          <button class="sb s2" onclick="answer('${sym.id}',2)">2</button>
+          <button class="sb s3" onclick="answer('${sym.id}',3)">3</button>
+        </div>
+      `;
+      block.appendChild(row);
+    });
+
+    // Footer nav
+    const footer = document.createElement('div');
+    footer.className = 'section-footer';
+    const prevBtn = si > 0 ? `<button class="btn btn-secondary" onclick="goToSection(${si-1})">← Précédent</button>` : `<span></span>`;
+    const nextBtn = si < SECTIONS.length-1
+      ? `<button class="btn btn-primary" onclick="goToSection(${si+1})">Suivant →</button>`
+      : `<button class="btn btn-results" onclick="showResults()">Voir le bilan complet →</button>`;
+    footer.innerHTML = `${prevBtn}<span class="sec-counter">${si+1} / ${SECTIONS.length}</span>${nextBtn}`;
+    block.appendChild(footer);
+
+    container.appendChild(block);
+  });
+
+  // SCORE LIST
+  Object.keys(AXES).forEach(key => {
+    const ax = AXES[key];
+    const item = document.createElement('div');
+    item.className = 'score-item';
+    item.id = 'score-' + key;
+    item.innerHTML = `
+      <div class="score-header">
+        <span class="score-name">${ax.label}</span>
+        <span class="score-val" id="sv-${key}">0</span>
+      </div>
+      <div class="score-track">
+        <div class="score-fill" id="sf-${key}" style="width:0%;background:${ax.color}"></div>
+      </div>
+    `;
+    scoreList.appendChild(item);
+  });
+
+  // ALERTS
+  Object.keys(AXES).forEach(key => {
+    const ax = AXES[key];
+    const a = document.createElement('div');
+    a.className = 'alert-item alert-low';
+    a.id = 'alert-' + key;
+    a.innerHTML = `<span class="alert-icon">○</span><span id="alert-text-${key}">${ax.label} : en cours…</span>`;
+    alertsPanel.appendChild(a);
+  });
+
+  // RADAR
+  initRadar();
+
+  document.getElementById('progressTotal').textContent = SYMPTOMS.length;
+}
+
+// ═══════════════════════════════════════════════════════════
+// ANSWER
+// ═══════════════════════════════════════════════════════════
+function answer(symId, val) {
+  answers[symId] = val;
+  // Update button styles
+  const btns = document.querySelectorAll(`#btns-${symId} .sb`);
+  btns.forEach((b, i) => {
+    b.classList.toggle('sel', i === val);
+  });
+  // Update row border
+  const row = document.getElementById('row-' + symId);
+  row.classList.remove('answered', 'answered-hi');
+  if (val === 0) row.classList.add('answered');
+  else if (val >= 2) row.classList.add('answered-hi');
+  else row.classList.add('answered');
+
+  updateScores();
+}
+
+// ═══════════════════════════════════════════════════════════
+// COMPUTE SCORES
+// ═══════════════════════════════════════════════════════════
+function computeAllScores() {
+  const raw = {};
+  const max = {};
+  Object.keys(AXES).forEach(k => { raw[k] = 0; max[k] = 0; });
+
+  SYMPTOMS.forEach(sym => {
+    const val = answers[sym.id] !== undefined ? answers[sym.id] : null;
+    Object.keys(sym.axes).forEach(axKey => {
+      if (!AXES[axKey]) return;
+      const w = sym.axes[axKey];
+      max[axKey] += 3 * w;
+      if (val !== null) raw[axKey] += val * w;
+    });
+  });
+
+  const pct = {};
+  Object.keys(AXES).forEach(k => {
+    pct[k] = max[k] > 0 ? Math.round(raw[k] / max[k] * 100) : 0;
+  });
+  return pct;
+}
+
+// ═══════════════════════════════════════════════════════════
+// UPDATE SCORES
+// ═══════════════════════════════════════════════════════════
+function updateScores() {
+  const pct = computeAllScores();
+  const answered = Object.keys(answers).length;
+
+  document.getElementById('progressCount').textContent = answered;
+
+  // Update nav pill done states
+  SECTIONS.forEach(sec => {
+    const syms = SYMPTOMS.filter(s => s.section === sec.id);
+    const allDone = syms.every(s => answers[s.id] !== undefined);
+    const pill = document.getElementById('nav-' + sec.id);
+    if (allDone) pill.classList.add('done');
+  });
+
+  // Score bars
+  Object.keys(AXES).forEach(key => {
+    const p = pct[key];
+    document.getElementById('sv-' + key).textContent = p + '%';
+    document.getElementById('sf-' + key).style.width = p + '%';
+  });
+
+  // Alerts
+  Object.keys(AXES).forEach(key => {
+    const p = pct[key];
+    const el = document.getElementById('alert-' + key);
+    const txt = document.getElementById('alert-text-' + key);
+    el.className = 'alert-item';
+    if (p >= 60) {
+      el.classList.add('show', 'alert-high');
+      el.querySelector('.alert-icon').textContent = '🔴';
+      txt.textContent = `${AXES[key].label} : score élevé (${p}%) — à investiguer`;
+    } else if (p >= 35) {
+      el.classList.add('show', 'alert-med');
+      el.querySelector('.alert-icon').textContent = '🟡';
+      txt.textContent = `${AXES[key].label} : score modéré (${p}%) — surveiller`;
+    } else if (p >= 15) {
+      el.classList.add('show', 'alert-low');
+      el.querySelector('.alert-icon').textContent = '🟢';
+      txt.textContent = `${AXES[key].label} : faible (${p}%)`;
+    }
+  });
+
+  // Radar
+  updateRadar(pct);
+}
+
+// ═══════════════════════════════════════════════════════════
+// RADAR CHART
+// ═══════════════════════════════════════════════════════════
+function initRadar() {
+  const ctx = document.getElementById('radarChart').getContext('2d');
+  const labels = Object.values(AXES).map(a => a.label);
+  const colors = Object.values(AXES).map(a => a.color);
+
+  radarChart = new Chart(ctx, {
+    type: 'radar',
+    data: {
+      labels,
+      datasets: [{
+        data: labels.map(() => 0),
+        backgroundColor: 'rgba(37,99,235,0.15)',
+        borderColor: '#2563EB',
+        borderWidth: 1.5,
+        pointBackgroundColor: colors,
+        pointRadius: 3,
+      }]
+    },
+    options: {
+      animation: { duration: 400 },
+      scales: {
+        r: {
+          min: 0, max: 100,
+          ticks: { display: false, stepSize: 25 },
+          grid: { color: 'rgba(255,255,255,0.08)' },
+          pointLabels: { color: '#94A3B8', font: { size: 9 } },
+          angleLines: { color: 'rgba(255,255,255,0.06)' },
+        }
+      },
+      plugins: { legend: { display: false } },
+    }
+  });
+}
+
+function updateRadar(pct) {
+  if (!radarChart) return;
+  radarChart.data.datasets[0].data = Object.keys(AXES).map(k => pct[k]);
+  radarChart.update();
+}
+
+// ═══════════════════════════════════════════════════════════
+// SECTION NAV
+// ═══════════════════════════════════════════════════════════
+function goToSection(idx) {
+  SECTIONS.forEach((sec, i) => {
+    const block = document.getElementById('sec-' + sec.id);
+    const pill = document.getElementById('nav-' + sec.id);
+    if (i === idx) { block.classList.add('visible'); pill.classList.add('active'); }
+    else { block.classList.remove('visible'); pill.classList.remove('active'); }
+  });
+  currentSection = idx;
+  document.querySelector('.left').scrollTop = 0;
+}
+
+// ═══════════════════════════════════════════════════════════
+// RESULTS
+// ═══════════════════════════════════════════════════════════
+function showResults() {
+  document.getElementById('mainLayout').style.display = 'none';
+  const rv = document.getElementById('resultsView');
+  rv.classList.add('show');
+  rv.style.display = 'block';
+
+  document.getElementById('resultsDate').textContent =
+    'Généré le ' + new Date().toLocaleDateString('fr-BE', {day:'numeric',month:'long',year:'numeric'});
+
+  const pct = computeAllScores();
+  buildResultsGrid(pct);
+  buildBigRadar(pct);
+  buildTopSymptoms();
+}
+
+function buildResultsGrid(pct) {
+  const grid = document.getElementById('resultsGrid');
+  grid.innerHTML = '';
+
+  const groups = { hormones: [], neuro: [], digestif: [], mineraux: [], metabolisme: [] };
+  Object.keys(AXES).forEach(k => {
+    const g = AXES[k].group;
+    if (groups[g]) groups[g].push({ key: k, pct: pct[k] });
+  });
+
+  const groupLabels = {
+    hormones: '⚖️ Hormones',
+    neuro: '🧠 Neurotransmetteurs',
+    digestif: '🫀 Digestif',
+    mineraux: '💊 Micronutriments',
+    metabolisme: '🔬 Métabolisme'
+  };
+
+  Object.keys(groups).forEach(gk => {
+    const card = document.createElement('div');
+    card.className = 'result-card';
+    const items = groups[gk].sort((a,b) => b.pct - a.pct);
+    card.innerHTML = `<h3>${groupLabels[gk]}</h3>`;
+    items.forEach(item => {
+      const ax = AXES[item.key];
+      const p = item.pct;
+      const level = p >= 60 ? '🔴 Élevé' : p >= 35 ? '🟡 Modéré' : '🟢 Faible';
+      card.innerHTML += `
+        <div style="margin-bottom:0.6rem">
+          <div style="display:flex;justify-content:space-between;margin-bottom:3px">
+            <span style="font-size:0.82rem;font-weight:600">${ax.label}</span>
+            <span style="font-size:0.75rem;color:var(--muted)">${level} · ${p}%</span>
+          </div>
+          <div style="height:6px;background:var(--border);border-radius:3px;overflow:hidden">
+            <div style="height:100%;width:${p}%;background:${ax.color};border-radius:3px"></div>
+          </div>
+        </div>`;
+    });
+    grid.appendChild(card);
+  });
+}
+
+function buildBigRadar(pct) {
+  if (bigRadarChart) bigRadarChart.destroy();
+  const ctx = document.getElementById('bigRadar').getContext('2d');
+  const labels = Object.values(AXES).map(a => a.label);
+  const data = Object.keys(AXES).map(k => pct[k]);
+  const colors = Object.values(AXES).map(a => a.color);
+
+  bigRadarChart = new Chart(ctx, {
+    type: 'radar',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Score symptomatique',
+        data,
+        backgroundColor: 'rgba(37,99,235,0.1)',
+        borderColor: '#2563EB',
+        borderWidth: 2,
+        pointBackgroundColor: colors,
+        pointRadius: 5,
+      }]
+    },
+    options: {
+      scales: {
+        r: {
+          min: 0, max: 100,
+          ticks: { stepSize: 25, font: { size: 10 } },
+          pointLabels: { font: { size: 11 }, color: '#374151' },
+        }
+      },
+      plugins: { legend: { display: true, position: 'bottom' } },
+    }
+  });
+}
+
+function buildTopSymptoms() {
+  const list = document.getElementById('topSymList');
+  list.innerHTML = '';
+
+  const scored = SYMPTOMS
+    .filter(s => answers[s.id] !== undefined && answers[s.id] > 0)
+    .map(s => ({
+      ...s,
+      score: answers[s.id],
+      axes_list: Object.keys(s.axes).filter(k => AXES[k])
+    }))
+    .sort((a,b) => b.score - a.score)
+    .slice(0, 15);
+
+  scored.forEach(sym => {
+    const item = document.createElement('div');
+    item.className = 'top-sym-item';
+    const stars = ['○','●','●●','●●●'][sym.score];
+    const tags = sym.axes_list
+      .slice(0,3)
+      .map(k => `<span class="tag" style="background:${AXES[k].color}">${AXES[k].label}</span>`)
+      .join('');
+    item.innerHTML = `
+      <span class="top-sym-score">${stars}</span>
+      <span class="top-sym-name">${sym.label}</span>
+      <div class="top-sym-tags">${tags}</div>
+    `;
+    list.appendChild(item);
+  });
+
+  if (scored.length === 0) {
+    list.innerHTML = '<div style="color:var(--muted);font-size:0.82rem">Aucun symptôme coté > 0</div>';
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// RESET / BACK
+// ═══════════════════════════════════════════════════════════
+function backToForm() {
+  document.getElementById('resultsView').style.display = 'none';
+  document.getElementById('mainLayout').style.display = 'grid';
+}
+
+function resetAll() {
+  Object.keys(answers).forEach(k => delete answers[k]);
+  document.querySelectorAll('.sb').forEach(b => b.classList.remove('sel'));
+  document.querySelectorAll('.sym-row').forEach(r => r.classList.remove('answered','answered-hi'));
+  document.querySelectorAll('.nav-pill').forEach(p => p.classList.remove('done'));
+  document.getElementById('progressCount').textContent = '0';
+  Object.keys(AXES).forEach(k => {
+    document.getElementById('sv-'+k).textContent = '0';
+    document.getElementById('sf-'+k).style.width = '0%';
+    document.getElementById('alert-'+k).classList.remove('show');
+  });
+  if (radarChart) { radarChart.data.datasets[0].data = Object.keys(AXES).map(()=>0); radarChart.update(); }
+  backToForm();
+  goToSection(0);
+}
+
+// ═══════════════════════════════════════════════════════════
+// MODAL PATIENT
+// ═══════════════════════════════════════════════════════════
+function openModal() {
+  const m = document.getElementById('patientModal');
+  m.style.display = 'flex';
+}
+function closeModal() {
+  document.getElementById('patientModal').style.display = 'none';
+}
+function confirmSave() {
+  closeModal();
+  downloadBilanComplet();
+}
+
+// ═══════════════════════════════════════════════════════════
+// COPY TEXT SUMMARY
+// ═══════════════════════════════════════════════════════════
+function copyResume() {
+  const pct = computeAllScores();
+  const date = new Date().toLocaleDateString('fr-BE', {day:'numeric',month:'long',year:'numeric'});
+  const nom = document.getElementById('patientNom').value || '—';
+  const dob = document.getElementById('patientDOB').value || '—';
+  const motif = document.getElementById('patientMotif').value || '—';
+
+  let txt = `BILAN MÉDECINE FONCTIONNELLE\n`;
+  txt += `${'='.repeat(40)}\n`;
+  txt += `Date : ${date}\n`;
+  txt += `Patient : ${nom}  |  DDN : ${dob}\n`;
+  txt += `Motif : ${motif}\n`;
+  txt += `Réponses : ${Object.keys(answers).length} / ${SYMPTOMS.length}\n\n`;
+
+  txt += `SCORES PAR AXE\n${'-'.repeat(30)}\n`;
+  const sorted = Object.keys(AXES).sort((a,b) => pct[b] - pct[a]);
+  sorted.forEach(k => {
+    const p = pct[k];
+    const bar = '█'.repeat(Math.round(p/10)) + '░'.repeat(10 - Math.round(p/10));
+    const level = p >= 60 ? '[ÉLEVÉ]' : p >= 35 ? '[MODÉRÉ]' : '[faible]';
+    txt += `${AXES[k].label.padEnd(22)} ${bar} ${p}% ${level}\n`;
+  });
+
+  txt += `\nSYMPTÔMES LES PLUS MARQUÉS\n${'-'.repeat(30)}\n`;
+  const top = SYMPTOMS
+    .filter(s => answers[s.id] > 0)
+    .sort((a,b) => answers[b.id] - answers[a.id])
+    .slice(0, 20);
+  const scoreLabel = ['','Peu','Souvent','Toujours'];
+  top.forEach(s => {
+    const axes = Object.keys(s.axes).filter(k=>AXES[k]).map(k=>AXES[k].label).slice(0,3).join(', ');
+    txt += `• [${scoreLabel[answers[s.id]]}] ${s.label}\n  → ${axes}\n`;
+  });
+
+  txt += `\nTOUTES LES RÉPONSES\n${'-'.repeat(30)}\n`;
+  SECTIONS.forEach(sec => {
+    const syms = SYMPTOMS.filter(s => s.section === sec.id);
+    txt += `\n${sec.icon} ${sec.label.toUpperCase()}\n`;
+    syms.forEach(s => {
+      const v = answers[s.id];
+      if (v !== undefined) {
+        const labels = ['Jamais','Peu','Souvent','Toujours'];
+        txt += `  ${labels[v].padEnd(8)} ${s.label}\n`;
+      }
+    });
+  });
+
+  navigator.clipboard.writeText(txt).then(() => {
+    const toast = document.getElementById('copyToast');
+    toast.style.display = 'block';
+    setTimeout(() => { toast.style.display = 'none'; }, 2500);
+  }).catch(() => {
+    // Fallback for iOS WebView
+    const ta = document.createElement('textarea');
+    ta.value = txt;
+    ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus(); ta.select();
+    try { document.execCommand('copy'); } catch(e) {}
+    document.body.removeChild(ta);
+    const toast = document.getElementById('copyToast');
+    toast.style.display = 'block';
+    setTimeout(() => { toast.style.display = 'none'; }, 2500);
+  });
+}
+
+// ═══════════════════════════════════════════════════════════
+// DOWNLOAD FULL BILAN HTML
+// ═══════════════════════════════════════════════════════════
+function downloadBilanComplet() {
+  const pct = computeAllScores();
+  const date = new Date().toLocaleDateString('fr-BE', {day:'numeric',month:'long',year:'numeric'});
+  const nom  = document.getElementById('patientNom').value  || '—';
+  const dob  = document.getElementById('patientDOB').value  || '—';
+  const motif= document.getElementById('patientMotif').value|| '—';
+
+  // Scores table
+  const sortedAxes = Object.keys(AXES).sort((a,b) => pct[b]-pct[a]);
+  const scoreRows = sortedAxes.map(k => {
+    const ax = AXES[k]; const p = pct[k];
+    const level = p>=60?'<span style="color:#DC2626;font-weight:700">🔴 Élevé</span>':p>=35?'<span style="color:#D97706;font-weight:700">🟡 Modéré</span>':'<span style="color:#059669">🟢 Faible</span>';
+    return `<tr style="border-bottom:1px solid #F3F4F6">
+      <td style="padding:7px 12px;font-size:13px;font-weight:600;white-space:nowrap">${ax.label}</td>
+      <td style="padding:7px 12px;width:45%">
+        <div style="background:#F3F4F6;border-radius:4px;height:10px;overflow:hidden">
+          <div style="height:100%;width:${p}%;background:${ax.color};border-radius:4px"></div>
+        </div>
+      </td>
+      <td style="padding:7px 12px;font-size:12px;text-align:right">${level}</td>
+      <td style="padding:7px 12px;font-size:12px;color:#6B7280;text-align:right">${p}%</td>
+    </tr>`;
+  }).join('');
+
+  // All answers grouped by section
+  const allAnswersHTML = SECTIONS.map(sec => {
+    const syms = SYMPTOMS.filter(s => s.section === sec.id);
+    const rows = syms.map(s => {
+      const v = answers[s.id];
+      const labels = ['Jamais','Peu','Souvent','Toujours'];
+      const colors = ['#D1FAE5','#FEF9C3','#FED7AA','#FECACA'];
+      const textc  = ['#065F46','#713F12','#7C2D12','#7F1D1D'];
+      const val = v !== undefined ? v : null;
+      const badge = val !== null
+        ? `<span style="background:${colors[val]};color:${textc[val]};padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700;white-space:nowrap">${labels[val]}</span>`
+        : `<span style="color:#D1D5DB;font-size:11px">—</span>`;
+      const rowBg = val >= 3 ? '#FFF7F7' : val >= 2 ? '#FFFBEB' : '#fff';
+      return `<tr style="border-bottom:1px solid #F9FAFB;background:${rowBg}">
+        <td style="padding:6px 12px;font-size:12px;color:#374151">${s.label}<br><span style="font-size:10px;color:#9CA3AF;font-style:italic">${s.hint}</span></td>
+        <td style="padding:6px 12px;text-align:right">${badge}</td>
+      </tr>`;
+    }).join('');
+    return `<div style="margin-bottom:1.5rem;break-inside:avoid">
+      <div style="background:#1A1A2E;color:#fff;padding:8px 14px;border-radius:8px 8px 0 0;font-size:13px;font-weight:700">${sec.icon} ${sec.label}</div>
+      <table style="width:100%;border-collapse:collapse;border:1px solid #E5E7EB;border-top:none;border-radius:0 0 8px 8px;overflow:hidden">${rows}</table>
+    </div>`;
+  }).join('');
+
+  // Top symptoms
+  const topSyms = SYMPTOMS.filter(s=>answers[s.id]>0).sort((a,b)=>answers[b.id]-answers[a.id]).slice(0,20);
+  const topRows = topSyms.map(s => {
+    const v = answers[s.id];
+    const labels=['','Peu','Souvent','Toujours'];
+    const colors=['','#FEF9C3','#FED7AA','#FECACA'];
+    const textc=['','#713F12','#7C2D12','#7F1D1D'];
+    const axes = Object.keys(s.axes).filter(k=>AXES[k]).map(k=>`<span style="background:${AXES[k].color};color:#fff;font-size:10px;padding:1px 6px;border-radius:8px;margin-right:2px">${AXES[k].label}</span>`).slice(0,4).join('');
+    return `<tr style="border-bottom:1px solid #F3F4F6">
+      <td style="padding:6px 10px"><span style="background:${colors[v]};color:${textc[v]};padding:2px 7px;border-radius:8px;font-size:11px;font-weight:700">${labels[v]}</span></td>
+      <td style="padding:6px 10px;font-size:12px">${s.label}</td>
+      <td style="padding:6px 10px">${axes}</td>
+    </tr>`;
+  }).join('');
+
+  const filename = `Bilan_${nom.replace(/\s+/g,'_')}_${new Date().toISOString().slice(0,10)}`;
+
+  const html = `<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Bilan — ${nom} — ${date}</title>
+<style>
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family: Arial, sans-serif; background:#F9FAFB; color:#111827; font-size:13px; }
+  @media print {
+    body { background:#fff; font-size:11px; }
+    .no-print { display:none !important; }
+    .page-break { page-break-before:always; }
+    @page { margin: 1.5cm; }
+  }
+  h2 { font-size:1.1rem; margin-bottom:0.5rem; }
+  .card { background:#fff; border:1px solid #E5E7EB; border-radius:10px; padding:1.2rem; margin-bottom:1rem; break-inside:avoid; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div style="background:#1A1A2E;color:#fff;padding:1.5rem 2rem;display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:1rem">
+  <div>
+    <div style="font-size:1.3rem;font-weight:700;margin-bottom:4px">Bilan Médecine Fonctionnelle</div>
+    <div style="color:#94A3B8;font-size:0.8rem">Questionnaire symptomatique</div>
+  </div>
+  <div style="text-align:right;font-size:0.8rem;color:#94A3B8">
+    <div>Date : <strong style="color:#fff">${date}</strong></div>
+    <div style="margin-top:2px">${Object.keys(answers).length} / ${SYMPTOMS.length} réponses</div>
+  </div>
+</div>
+
+<!-- PATIENT INFO -->
+<div style="background:#EFF6FF;border-bottom:3px solid #2563EB;padding:1rem 2rem;display:flex;gap:3rem;flex-wrap:wrap">
+  <div><div style="font-size:10px;text-transform:uppercase;color:#6B7280;letter-spacing:0.08em">Patient</div><div style="font-size:1rem;font-weight:700;margin-top:2px">${nom}</div></div>
+  <div><div style="font-size:10px;text-transform:uppercase;color:#6B7280;letter-spacing:0.08em">Date de naissance</div><div style="font-size:1rem;font-weight:700;margin-top:2px">${dob}</div></div>
+  <div><div style="font-size:10px;text-transform:uppercase;color:#6B7280;letter-spacing:0.08em">Motif de consultation</div><div style="font-size:0.9rem;font-weight:600;margin-top:2px;max-width:300px">${motif}</div></div>
+</div>
+
+<!-- PRINT BUTTON -->
+<div class="no-print" style="background:#fff;border-bottom:1px solid #E5E7EB;padding:0.8rem 2rem;display:flex;gap:0.8rem;align-items:center">
+  <strong style="font-size:0.85rem">Sur iPad Safari :</strong>
+  <span style="font-size:0.8rem;color:#6B7280">Bouton Partager → "Imprimer" → pincer pour zoomer → PDF &nbsp;|&nbsp; ou Partager → "Enregistrer dans Fichiers"</span>
+  <button onclick="window.print()" style="margin-left:auto;background:#1A1A2E;color:#fff;border:none;padding:0.5rem 1.2rem;border-radius:7px;font-size:13px;cursor:pointer">🖨 Imprimer</button>
+</div>
+
+<div style="padding:1.5rem 2rem">
+
+  <!-- SCORES -->
+  <div class="card">
+    <h2>Scores par axe fonctionnel</h2>
+    <table style="width:100%;border-collapse:collapse">${scoreRows}</table>
+  </div>
+
+  <!-- TOP SYMPTOMS -->
+  <div class="card">
+    <h2>Symptômes les plus marqués</h2>
+    <table style="width:100%;border-collapse:collapse;margin-top:0.5rem">${topRows}</table>
+  </div>
+
+  <!-- ALL ANSWERS -->
+  <div class="page-break">
+    <h2 style="margin-bottom:1rem;font-size:1rem">Détail complet des réponses</h2>
+    ${allAnswersHTML}
+  </div>
+
+</div>
+</body>
+</html>`;
+
+  // Try download (works in Safari iOS as "Open in...")
+  try {
+    const blob = new Blob([html], {type:'text/html;charset=utf-8'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename + '.html';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 1000);
+  } catch(e) {
+    // Fallback: open in new tab (iOS WebView)
+    const w = window.open('', '_blank');
+    if (w) { w.document.write(html); w.document.close(); }
+    else { alert('Activez les pop-ups pour Safari pour ouvrir le bilan dans un nouvel onglet.'); }
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════
+buildUI();
+</script>
+</body>
+</html>
